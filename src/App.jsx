@@ -6,7 +6,8 @@ import {
 
   Check, ChevronDown, ExternalLink, Instagram, Mail, Menu, MessageCircle,
 
-  Palette, Play, Sparkles, Video, X, Gift, PenTool, Layers3, Maximize2, Image as ImageIcon
+  Palette, Play, Sparkles, Video, X, Gift, PenTool, Layers3, Maximize2, Image as ImageIcon,
+  House, BriefcaseBusiness, Images
 
 } from 'lucide-react';
 
@@ -72,6 +73,7 @@ const workImages = [
 
 function MediaCarousel({ items, type = 'image', onOpenImage }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const touchStartX = useRef(null);
   const total = items.length;
   const previous = () => setActiveIndex((current) => (current - 1 + total) % total);
   const next = () => setActiveIndex((current) => (current + 1) % total);
@@ -80,7 +82,16 @@ function MediaCarousel({ items, type = 'image', onOpenImage }) {
 
   return (
     <div className="media-carousel" aria-roledescription="carrossel">
-      <div className={`media-carousel-stage ${type === 'video' ? 'media-carousel-video' : 'media-carousel-image'}`}>
+      <div
+        className={`media-carousel-stage ${type === 'video' ? 'media-carousel-video' : 'media-carousel-image'}`}
+        onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
+        onTouchEnd={(event) => {
+          if (touchStartX.current === null) return;
+          const delta = event.changedTouches[0]?.clientX - touchStartX.current;
+          if (type === 'image' && Math.abs(delta) > 45) (delta < 0 ? next : previous)();
+          touchStartX.current = null;
+        }}
+      >
         {type === 'image' ? (
           <button type="button" className="media-carousel-image-button"
             onClick={() => onOpenImage?.(activeIndex)}
@@ -596,6 +607,13 @@ function App() {
 </div>
 <span className="copyright">© {new Date().getFullYear()} Sara Almeida. Todos os direitos reservados.</span>
 </footer>
+
+    <nav className="mobile-dock" aria-label="Atalhos de navegação">
+      <a href="#inicio" onClick={navigateTo}><House size={19} /><span>Início</span></a>
+      <a href="#servicos" onClick={navigateTo}><BriefcaseBusiness size={19} /><span>Serviços</span></a>
+      <a href="#portfolio" onClick={navigateTo}><Images size={19} /><span>Portfólio</span></a>
+      <a href="#contato" onClick={navigateTo}><MessageCircle size={19} /><span>Contato</span></a>
+    </nav>
 
     <style>{`
       .sara-chat-float {
