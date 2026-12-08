@@ -75,51 +75,129 @@ function MediaCarousel({ items, type = 'image', onOpenImage }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const touchStartX = useRef(null);
   const total = items.length;
+
   const previous = () => setActiveIndex((current) => (current - 1 + total) % total);
   const next = () => setActiveIndex((current) => (current + 1) % total);
+
   if (!total) return null;
+
   const activeItem = items[activeIndex];
+  const previousIndex = (activeIndex - 1 + total) % total;
+  const nextIndex = (activeIndex + 1) % total;
+
+  const renderPreview = (index, direction) => {
+    const item = items[index];
+
+    return (
+      <button
+        type="button"
+        className={`media-carousel-preview media-carousel-preview-${direction}`}
+        onClick={() => setActiveIndex(index)}
+        aria-label={`${direction === 'previous' ? 'Ver mídia anterior' : 'Ver próxima mídia'}: ${item.label}`}
+        title={item.label}
+      >
+        {type === 'image' ? (
+          <img src={item.src} alt="" loading="lazy" decoding="async" />
+        ) : (
+          <video src={item.src} muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />
+        )}
+        <span className="media-carousel-preview-label">
+          {direction === 'previous' ? 'Anterior' : 'Próxima'}
+        </span>
+      </button>
+    );
+  };
 
   return (
     <div className="media-carousel" aria-roledescription="carrossel">
-      <div
-        className={`media-carousel-stage ${type === 'video' ? 'media-carousel-video' : 'media-carousel-image'}`}
-        onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
-        onTouchEnd={(event) => {
-          if (touchStartX.current === null) return;
-          const delta = event.changedTouches[0]?.clientX - touchStartX.current;
-          if (type === 'image' && Math.abs(delta) > 45) (delta < 0 ? next : previous)();
-          touchStartX.current = null;
-        }}
-      >
-        {type === 'image' ? (
-          <button type="button" className="media-carousel-image-button"
-            onClick={() => onOpenImage?.(activeIndex)}
-            aria-label={`Ampliar imagem ${activeIndex + 1}: ${activeItem.label}`}>
-            <img key={activeItem.src} src={activeItem.src} alt={activeItem.label}
-              loading="eager" decoding="async" fetchPriority="high" />
-            <span className="media-carousel-expand"><Maximize2 size={15} /> Ampliar imagem</span>
-          </button>
-        ) : (
-          <video key={activeItem.src} src={activeItem.src} controls playsInline
-            preload="none" controlsList="nodownload" aria-label={activeItem.label} />
-        )}
+      <div className="media-carousel-layout">
+        {total > 1 && renderPreview(previousIndex, 'previous')}
+
+        <div
+          className={`media-carousel-stage ${type === 'video' ? 'media-carousel-video' : 'media-carousel-image'}`}
+          onTouchStart={(event) => {
+            touchStartX.current = event.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(event) => {
+            if (touchStartX.current === null) return;
+            const delta = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+            if (Math.abs(delta) > 45) (delta < 0 ? next : previous)();
+            touchStartX.current = null;
+          }}
+        >
+          {type === 'image' ? (
+            <button
+              type="button"
+              className="media-carousel-image-button"
+              onClick={() => onOpenImage?.(activeIndex)}
+              aria-label={`Ampliar imagem ${activeIndex + 1}: ${activeItem.label}`}
+            >
+              <img
+                key={activeItem.src}
+                src={activeItem.src}
+                alt={activeItem.label}
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+              />
+              <span className="media-carousel-expand">
+                <Maximize2 size={15} /> Ampliar imagem
+              </span>
+            </button>
+          ) : (
+            <video
+              key={activeItem.src}
+              src={activeItem.src}
+              controls
+              playsInline
+              preload="metadata"
+              controlsList="nodownload"
+              aria-label={activeItem.label}
+            />
+          )}
+          <span className="media-carousel-main-label">
+            {type === 'video' ? 'Vídeo principal' : 'Foto principal'}
+          </span>
+        </div>
+
+        {total > 1 && renderPreview(nextIndex, 'next')}
       </div>
+
       <div className="media-carousel-footer">
         <div className="media-carousel-caption">
-          <span className="media-carousel-position">{String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</span>
+          <span className="media-carousel-position">
+            {String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+          </span>
           <p>{activeItem.label}</p>
         </div>
         <div className="media-carousel-controls">
-          <button type="button" onClick={previous} aria-label="Item anterior" disabled={total < 2}><ArrowLeft size={18} /></button>
-          <button type="button" onClick={next} aria-label="Próximo item" disabled={total < 2}><ArrowRight size={18} /></button>
+          <button type="button" onClick={previous} aria-label="Item anterior" disabled={total < 2}>
+            <ArrowLeft size={18} />
+          </button>
+          <button type="button" onClick={next} aria-label="Próximo item" disabled={total < 2}>
+            <ArrowRight size={18} />
+          </button>
         </div>
       </div>
+
       <div className="media-carousel-progress" aria-hidden="true">
         <span style={{ width: `${((activeIndex + 1) / total) * 100}%` }} />
       </div>
+
       <style>{`
+
         .media-carousel{width:100%;min-width:0}
+        .media-carousel-layout{display:grid;grid-template-columns:minmax(76px,.72fr) minmax(0,4fr) minmax(76px,.72fr);align-items:center;gap:14px;width:100%}
+        .media-carousel-layout>.media-carousel-preview{display:block;width:100%;height:clamp(90px,13vw,170px);min-width:0;margin:0;padding:0;position:relative;overflow:hidden;border:1px solid rgba(182,154,112,.5);border-radius:12px;background:#171613;cursor:pointer;opacity:.82;transition:opacity .2s,transform .2s,border-color .2s}
+        .media-carousel-layout>.media-carousel-preview:hover{opacity:1;transform:scale(1.035);border-color:var(--gold,#b69a70)}
+        .media-carousel-layout>.media-carousel-preview-previous{grid-column:1;grid-row:1;order:0}
+        .media-carousel-layout>.media-carousel-stage{grid-column:2;grid-row:1;order:0!important;min-width:0;width:100%}
+        .media-carousel-layout>.media-carousel-preview-next{grid-column:3;grid-row:1;order:0}
+
+        .media-carousel-preview img,.media-carousel-preview video{display:block;width:100%;height:100%;object-fit:cover}
+        .media-carousel-preview-label{position:absolute;left:5px;right:5px;bottom:6px;text-align:center;padding:5px 3px;border-radius:5px;background:rgba(15,14,12,.76);color:#fff;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+        .media-carousel-main-label{position:absolute;top:12px;left:12px;padding:6px 9px;border-radius:6px;background:rgba(15,14,12,.72);color:#fff;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
+
         .media-carousel-stage{position:relative;width:100%;height:clamp(260px,48vw,590px);display:flex;align-items:center;justify-content:center;overflow:hidden;background:#171613;border-radius:18px}
         .media-carousel-image-button{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
         .media-carousel-image-button img{display:block;width:100%;height:100%;max-height:590px;object-fit:contain}
@@ -136,7 +214,11 @@ function MediaCarousel({ items, type = 'image', onOpenImage }) {
         .media-carousel-progress{height:2px;width:100%;overflow:hidden;background:var(--line,#ded8ce)}
         .media-carousel-progress span{display:block;height:100%;background:var(--gold,#b69a70);transition:width .25s ease}
         @media(max-width:640px){
-          .media-carousel-stage{height:clamp(230px,68vw,390px);border-radius:12px}
+          .media-carousel-layout{grid-template-columns:minmax(52px,.72fr) minmax(0,4fr) minmax(52px,.72fr);gap:6px}
+          .media-carousel-layout>.media-carousel-preview{height:clamp(66px,19vw,112px);border-radius:8px}
+          .media-carousel-preview-label{font-size:7px;letter-spacing:.03em;padding:4px 2px;bottom:4px}
+          .media-carousel-main-label{top:7px;left:7px;padding:5px 6px;font-size:8px}
+          .media-carousel-stage{height:clamp(210px,58vw,350px);border-radius:12px}
           .media-carousel-image-button img{max-height:390px}
           .media-carousel-footer{align-items:flex-start;padding-top:13px}
           .media-carousel-caption{align-items:flex-start;gap:9px}
