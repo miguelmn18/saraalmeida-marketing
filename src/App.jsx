@@ -3,7 +3,7 @@ import {
   ArrowDown, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3,
   ExternalLink, Instagram, Mail, Menu, MessageCircle,
   Palette, Sparkles, Video, X, Gift, PenTool, Layers3, Maximize2, Image as ImageIcon,
-  House, BriefcaseBusiness, Images
+  House, BriefcaseBusiness, Images, UserRound
 } from 'lucide-react';
 
 const WHATSAPP = 'https://wa.me/558381590351?text=Ol%C3%A1%2C%20Sara!%20Vim%20pelo%20seu%20site%20e%20gostaria%20de%20fazer%20um%20orçamento.';
@@ -59,6 +59,14 @@ const imageProjects = [
   { images: ['formatura4.JPG'], label: 'Peça de portfólio', category: 'Formaturas' },
   { images: ['formatura5.JPG'], label: 'Peça de portfólio', category: 'Formaturas' },
   { images: ['formatura6.JPG'], label: 'Peça de portfólio', category: 'Formaturas' },
+  { images: ['formatura7.JPG'], label: 'Peça de portfólio', category: 'Formaturas' },
+  { images: ['formatura8.JPG'], label: 'Peça de portfólio', category: 'Formaturas' },
+  { images: ['formatura9.JPG'], label: 'Peça de portfólio', category: 'Formaturas' },
+  { images: ['formatura10.JPG'], label: 'Peça de portfólio', category: 'Formaturas' },
+  { images: ['formatura11.JPG'], label: 'Peça de portfólio', category: 'Formaturas' },
+  { images: ['formatura12.JPG'], label: 'Peça de portfólio', category: 'Formaturas' },
+  { images: ['formatura13.JPG'], label: 'Peça de portfólio', category: 'Formaturas' },
+  { images: ['formatura14.JPG'], label: 'Peça de portfólio', category: 'Formaturas' },
   
 
 
@@ -83,6 +91,18 @@ const workImages = [
   ['imagens/rede-paraiba-3.jpg', 'Projeto Rede Paraíba'],
   ['imagens/rede-paraiba-4.jpg', 'Campanha Rede Paraíba'],
 ];
+
+function AnimatedNavLabel({ children }) {
+  return (
+    <span className="animated-nav-label" aria-hidden="true">
+      {String(children).split('').map((character, index) => (
+        <span className="animated-nav-letter" key={`${character}-${index}`}>
+          {character === ' ' ? '\u00a0' : character}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 function CategoryFilterBar({ categories, activeCategory, onSelect, variant = 'light', label }) {
   return (
@@ -110,7 +130,7 @@ function CategoryFilterBar({ categories, activeCategory, onSelect, variant = 'li
   );
 }
 
-function MediaCarousel({ items, type = 'image', onOpenImage, emptyMessage = 'Nenhum item nesta categoria no momento.' }) {
+function MediaCarousel({ items, type = 'mixed', onOpenImage, emptyMessage = 'Nenhum item nesta categoria no momento.' }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const touchStartX = useRef(null);
   const total = items.length;
@@ -142,10 +162,10 @@ function MediaCarousel({ items, type = 'image', onOpenImage, emptyMessage = 'Nen
         aria-label={`${direction === 'previous' ? 'Ver mídia anterior' : 'Ver próxima mídia'}: ${item.label}`}
         title={item.label}
       >
-        {type === 'image' ? (
-          <img src={item.src} alt="" loading="lazy" decoding="async" />
-        ) : (
+        {item.type === 'video' ? (
           <video src={item.src} muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />
+        ) : (
+          <img src={item.src} alt="" loading="lazy" decoding="async" />
         )}
         <span className="media-carousel-preview-label">
           {direction === 'previous' ? 'Anterior' : 'Próxima'}
@@ -160,7 +180,7 @@ function MediaCarousel({ items, type = 'image', onOpenImage, emptyMessage = 'Nen
         {total > 1 && renderPreview(previousIndex, 'previous')}
 
         <div
-          className={`media-carousel-stage ${type === 'video' ? 'media-carousel-video' : 'media-carousel-image'}`}
+          className={`media-carousel-stage ${activeItem.type === 'video' ? 'media-carousel-video' : 'media-carousel-image'} media-carousel-mixed`}
           onTouchStart={(event) => {
             touchStartX.current = event.touches[0]?.clientX ?? null;
           }}
@@ -171,7 +191,7 @@ function MediaCarousel({ items, type = 'image', onOpenImage, emptyMessage = 'Nen
             touchStartX.current = null;
           }}
         >
-          {type === 'image' ? (
+          {activeItem.type === 'image' ? (
             <button
               type="button"
               className="media-carousel-image-button"
@@ -196,19 +216,18 @@ function MediaCarousel({ items, type = 'image', onOpenImage, emptyMessage = 'Nen
               src={activeItem.src}
               controls
               playsInline
-              preload="none"
+              preload="metadata"
               controlsList="nodownload"
               aria-label={activeItem.label || activeItem.category}
               onError={(event) => {
-                const video = event.currentTarget;
-                video.dataset.mediaError = 'true';
+                event.currentTarget.dataset.mediaError = 'true';
               }}
             >
               Seu navegador não conseguiu reproduzir este vídeo. Verifique se o arquivo está em MP4 (H.264).
             </video>
           )}
           <span className="media-carousel-main-label">
-            {activeItem.category || (type === 'video' ? 'Vídeo' : 'Projeto')}
+            {activeItem.category || (activeItem.type === 'video' ? 'Vídeo' : 'Projeto')}
           </span>
         </div>
 
@@ -239,6 +258,81 @@ function MediaCarousel({ items, type = 'image', onOpenImage, emptyMessage = 'Nen
   );
 }
 
+const PORTFOLIO_CATEGORIES = [
+  'Todas',
+  'Formaturas',
+  ...new Set([...IMAGE_CATEGORIES.slice(1), ...VIDEO_CATEGORIES.slice(1)].filter((category) => category !== 'Formaturas')),
+];
+
+function PortfolioShowreel({ items }) {
+  if (!items.length) return null;
+
+  // Repetir a sequência garante continuidade visual durante a rolagem infinita.
+  const tracks = [
+    { id: 'top', row: 0, direction: 'left' },
+    { id: 'middle', row: 1, direction: 'right' },
+    { id: 'bottom', row: 2, direction: 'left' },
+  ];
+
+  return (
+    <section className="portfolio-showreel reveal" aria-label="Prévia animada dos trabalhos de Sara">
+      <div className="portfolio-showreel-heading">
+        <span>UM POUCO DO QUE A SARA CRIA</span>
+        <p>Ideias, imagens e histórias em movimento.</p>
+      </div>
+      <div className="portfolio-showreel-window">
+        {tracks.map((track) => {
+          const rowItems = items.filter((_, index) => index % tracks.length === track.row);
+          const ordered = rowItems.length ? rowItems : items;
+          const loopItems = [...ordered, ...ordered];
+          return (
+            <div className={`portfolio-showreel-track is-${track.direction}`} key={track.id}>
+              <div className="portfolio-showreel-strip">
+                {loopItems.map((item, index) => (
+                  <div className="portfolio-showreel-tile" key={`${track.id}-${item.type}-${item.src}-${index}`}>
+                    {item.type === 'video' ? (
+                      <video src={item.src} muted autoPlay loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />
+                    ) : (
+                      <img src={item.src} alt="" loading="lazy" decoding="async" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function PortfolioMosaic({ items }) {
+  if (!items.length) {
+    return <div className="portfolio-empty">Nenhum projeto encontrado nesta categoria.</div>;
+  }
+
+  return (
+    <div className="portfolio-mosaic portfolio-mosaic-static">
+      {items.map((item, index) => (
+        <article className={`portfolio-mosaic-card ${index % 7 === 0 ? 'mosaic-featured' : ''}`} key={`${item.type}-${item.src}-${index}`}>
+          <div className={`portfolio-mosaic-media ${item.type === 'video' ? 'is-video' : ''}`}>
+            {item.type === 'image' ? (
+              <img src={item.src} alt={item.label || item.category} loading="lazy" decoding="async" />
+            ) : (
+              <video src={item.src} muted autoPlay loop playsInline preload="metadata" aria-label={item.label || item.category} tabIndex={-1} />
+            )}
+            <span className="portfolio-mosaic-type">{item.type === 'video' ? <><Video size={12} /> Vídeo</> : <><ImageIcon size={12} /> Foto</>}</span>
+          </div>
+          <div className="portfolio-mosaic-caption">
+            <span>{item.category}</span>
+            <h3>{item.label || item.category}</h3>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 function SectionHeading({ eyebrow, title, centered = false, children }) {
   return (
     <div className={`section-heading ${centered ? 'centered' : ''}`}>
@@ -251,40 +345,43 @@ function SectionHeading({ eyebrow, title, centered = false, children }) {
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [selectedImageCategory, setSelectedImageCategory] = useState('Todas');
-  const [selectedVideoCategory, setSelectedVideoCategory] = useState('Todas');
+  const [selectedPortfolioCategory, setSelectedPortfolioCategory] = useState('Todas');
+  const [showAllCategoryItems, setShowAllCategoryItems] = useState(false);
   const [lightbox, setLightbox] = useState(null);
   const [scrolled, setScrolled] = useState(false);
   const canvasRef = useRef(null);
 
-  const filteredImageItems = useMemo(() => {
-    const source = selectedImageCategory === 'Todas'
-      ? imageProjects
-      : imageProjects.filter((project) => project.category === selectedImageCategory);
-
-    return source.flatMap((project) =>
+  const portfolioItems = useMemo(() => {
+    const images = imageProjects.flatMap((project) =>
       project.images.map((image) => ({
+        type: 'image',
         src: `${assets}${image}`,
         label: project.label,
         category: project.category,
       }))
     );
-  }, [selectedImageCategory]);
-
-  const filteredVideoItems = useMemo(() => {
-    const source = selectedVideoCategory === 'Todas'
-      ? videoProjects
-      : videoProjects.filter((project) => project.category === selectedVideoCategory);
-
-    return source.map(({ video, label, category }) => ({
-      // Preserve external Cloudflare R2 URLs and encode local asset paths.
-      src: /^https?:\/\//i.test(video)
-        ? video
-        : encodeURI(`/${video.replace(/^\/+/, '')}`),
+    const videos = videoProjects.map(({ video, label, category }) => ({
+      type: 'video',
+      src: /^https?:\/\//i.test(video) ? video : encodeURI(`/${video.replace(/^\/+/, '')}`),
       label: label || category,
       category,
     }));
-  }, [selectedVideoCategory]);
+    const combined = [...images, ...videos];
+    return [
+      ...combined.filter((item) => item.category === 'Formaturas'),
+      ...combined.filter((item) => item.category !== 'Formaturas'),
+    ];
+  }, []);
+
+  const filteredPortfolioItems = useMemo(() => (
+    selectedPortfolioCategory === 'Todas'
+      ? portfolioItems
+      : portfolioItems.filter((item) => item.category === selectedPortfolioCategory)
+  ), [portfolioItems, selectedPortfolioCategory]);
+
+  const visibleCategoryItems = useMemo(() => (
+    showAllCategoryItems ? filteredPortfolioItems : filteredPortfolioItems.slice(0, 5)
+  ), [filteredPortfolioItems, showAllCategoryItems]);
 
   useEffect(() => {
     let frame = 0;
@@ -415,10 +512,11 @@ function App() {
         </button>
 
         <nav className={menuOpen ? 'nav-open' : ''} aria-label="Navegação principal">
+          <a href="#inicio" onClick={navigateTo}>Início</a>
+          <a className="nav-portfolio-highlight" href="#portfolio" onClick={navigateTo} aria-label="Portfólio"><AnimatedNavLabel>Portfólio</AnimatedNavLabel></a>
           <a href="#biografia" onClick={navigateTo}>Biografia</a>
           <a href="#trajetoria" onClick={navigateTo}>Trajetória</a>
           <a href="#servicos" onClick={navigateTo}>Serviços</a>
-          <a href="#portfolio" onClick={navigateTo}>Portfólio</a>
           <a className="nav-cta" href="#contato" onClick={navigateTo}>
             Vamos conversar <ArrowUpRight size={15} />
           </a>
@@ -459,7 +557,7 @@ function App() {
           <div className="hero-visual reveal">
             <div className="portrait-frame">
               <img
-                src="/imagens/perfil2.jpg"
+                src="/imagens/perfil2.jpeg"
                 alt="Sara Almeida, profissional de marketing digital"
                 className="hero-portrait"
                 fetchPriority="high"
@@ -485,9 +583,72 @@ function App() {
           </a>
         </section>
 
+        <section className="portfolio-section" id="portfolio">
+          <div className="section-wrap">
+            <div className="portfolio-heading reveal">
+              <div>
+                <span className="eyebrow">01 — Portfólio criativo</span>
+                <h2>Trabalhos em <em>destaque.</em></h2>
+              </div>
+              <p>Uma seleção de projetos visuais, campanhas e produções audiovisuais, organizados por segmento.</p>
+            </div>
+
+            <PortfolioShowreel items={portfolioItems} />
+
+            <div className="portfolio-filter-wrap reveal">
+              <div className="portfolio-filter-heading">
+                <span>Explore por categoria</span>
+                <small>{filteredPortfolioItems.length} {filteredPortfolioItems.length === 1 ? 'projeto' : 'projetos'}</small>
+              </div>
+              <CategoryFilterBar
+                categories={PORTFOLIO_CATEGORIES}
+                activeCategory={selectedPortfolioCategory}
+                onSelect={(category) => {
+                  setSelectedPortfolioCategory(category);
+                  setShowAllCategoryItems(false);
+                }}
+                variant="light"
+                label="Filtrar portfólio por categoria"
+              />
+            </div>
+
+            <div className="portfolio-content reveal">
+              <section className="portfolio-category-section" aria-label={`Projetos: ${selectedPortfolioCategory}`}>
+                <div className="portfolio-category-heading">
+                  <div>
+                    <span>{selectedPortfolioCategory === 'Todas' ? 'Seleção especial · Formaturas em primeiro plano' : 'Projetos selecionados'}</span>
+                    <h3>{selectedPortfolioCategory === 'Todas' ? 'Um olhar sobre cada projeto' : selectedPortfolioCategory}</h3>
+                  </div>
+                  <small>{filteredPortfolioItems.length.toString().padStart(2, '0')} {selectedPortfolioCategory === 'Todas' ? 'mídias' : 'itens'}</small>
+                </div>
+                <PortfolioMosaic items={visibleCategoryItems} />
+                {filteredPortfolioItems.length > 5 && (
+                  <div className="portfolio-view-more-wrap">
+                    <button
+                      type="button"
+                      className="portfolio-view-more"
+                      onClick={() => setShowAllCategoryItems((current) => !current)}
+                      aria-expanded={showAllCategoryItems}
+                    >
+                      <span>{showAllCategoryItems ? 'Mostrar menos' : 'Ver mais trabalhos da Sara'}</span>
+                      <ArrowDownRight size={17} className={showAllCategoryItems ? 'is-rotated' : ''} />
+                    </button>
+                    <small>{showAllCategoryItems ? `Exibindo ${filteredPortfolioItems.length} trabalhos` : `Exibindo 5 de ${filteredPortfolioItems.length} trabalhos`}</small>
+                  </div>
+                )}
+              </section>
+            </div>
+
+            <div className="portfolio-bottom reveal">
+              <span>ESTRATÉGIA · DESIGN · CONTEÚDO · AUDIOVISUAL</span>
+              <span>PROJETOS ORGANIZADOS POR CATEGORIA</span>
+            </div>
+          </div>
+        </section>
+
         <section className="intro-section section-wrap reveal" id="biografia">
           <div className="intro-side">
-            <span className="eyebrow">01 — Quem sou</span>
+            <span className="eyebrow">02 — Quem sou</span>
             <div className="vertical-rule" />
             <span className="side-note">O lado humano<br />da estratégia.</span>
           </div>
@@ -511,7 +672,7 @@ function App() {
         <section className="career-section" id="trajetoria">
           <div className="section-wrap career-layout reveal">
             <div className="career-copy">
-              <span className="eyebrow">02 — Experiência profissional</span>
+              <span className="eyebrow">03 — Experiência profissional</span>
               <h2>Resultados que unem<br /><em>dados e criatividade.</em></h2>
               <p>Da fotografia à estratégia digital: experiências que transformam ideias em conteúdo.</p>
               <div className="career-item">
@@ -564,7 +725,7 @@ function App() {
         <section className="services-section section-wrap" id="servicos">
           <div className="services-head reveal">
             <div>
-              <span className="eyebrow">03 — O que eu faço</span>
+              <span className="eyebrow">04 — O que eu faço</span>
               <h2>Ideias criativas.<br /><em>Intenção estratégica.</em></h2>
             </div>
             <p>Uma combinação de olhar criativo e pensamento estratégico para construir uma comunicação mais consistente para a sua marca.</p>
@@ -583,86 +744,6 @@ function App() {
                 </a>
               </article>
             ))}
-          </div>
-        </section>
-
-        <section className="portfolio-section" id="portfolio">
-          <div className="section-wrap">
-            <div className="portfolio-heading reveal">
-              <div>
-                <span className="eyebrow">04 — Portfólio criativo</span>
-                <h2>Trabalhos em <em>destaque.</em></h2>
-              </div>
-              <p>Explore projetos, campanhas e vídeos.</p>
-            </div>
-
-            <div className="portfolio-galleries reveal">
-              <section className="portfolio-gallery image-gallery" aria-labelledby="gallery-images-title">
-                <div className="gallery-heading">
-                  <div className="gallery-icon"><ImageIcon size={21} /></div>
-                  <div>
-                    <span className="gallery-kicker">Galeria 01 · {selectedImageCategory}</span>
-                    <h3 id="gallery-images-title">Imagens &amp; Design</h3>
-                    <p>Artes, identidades visuais e conteúdos gráficos.</p>
-                  </div>
-                  <span className="gallery-count">{filteredImageItems.length} imagens</span>
-                </div>
-
-                <CategoryFilterBar
-                  categories={IMAGE_CATEGORIES}
-                  activeCategory={selectedImageCategory}
-                  onSelect={setSelectedImageCategory}
-                  variant="light"
-                  label="Filtrar imagens por categoria"
-                />
-
-                <MediaCarousel
-                  key={`images-${selectedImageCategory}`}
-                  items={filteredImageItems}
-                  type="image"
-                  emptyMessage={`Nenhuma imagem cadastrada em "${selectedImageCategory}".`}
-                  onOpenImage={(index) => {
-                    setLightbox({
-                      items: filteredImageItems.map(({ src, label }) => ({ src, alt: label })),
-                      index,
-                      title: `Imagens & Design · ${selectedImageCategory}`,
-                    });
-                  }}
-                />
-              </section>
-
-              <section className="portfolio-gallery video-gallery" aria-labelledby="gallery-videos-title">
-                <div className="gallery-heading">
-                  <div className="gallery-icon"><Video size={21} /></div>
-                  <div>
-                    <span className="gallery-kicker">Galeria 02 · {selectedVideoCategory}</span>
-                    <h3 id="gallery-videos-title">Vídeos &amp; Audiovisual</h3>
-                    <p>Reels, registros e produções em movimento.</p>
-                  </div>
-                  <span className="gallery-count">{filteredVideoItems.length} vídeos</span>
-                </div>
-
-                <CategoryFilterBar
-                  categories={VIDEO_CATEGORIES}
-                  activeCategory={selectedVideoCategory}
-                  onSelect={setSelectedVideoCategory}
-                  variant="dark"
-                  label="Filtrar vídeos por categoria"
-                />
-
-                <MediaCarousel
-                  key={`videos-${selectedVideoCategory}`}
-                  items={filteredVideoItems}
-                  type="video"
-                  emptyMessage={`Nenhum vídeo cadastrado em "${selectedVideoCategory}".`}
-                />
-              </section>
-            </div>
-
-            <div className="portfolio-bottom reveal">
-              <span>DESIGN · CONTEÚDO · VÍDEO</span>
-              <span>FILTRO POR SEGMENTO DENTRO DE CADA GALERIA</span>
-            </div>
           </div>
         </section>
 
@@ -753,8 +834,9 @@ function App() {
 
       <nav className="mobile-dock" aria-label="Atalhos de navegação">
         <a href="#inicio" onClick={navigateTo}><House size={19} /><span>Início</span></a>
+        <a className="mobile-dock-portfolio" href="#portfolio" onClick={navigateTo} aria-label="Portfólio"><Images size={19} /><AnimatedNavLabel>Portfólio</AnimatedNavLabel></a>
+        <a href="#biografia" onClick={navigateTo}><UserRound size={19} /><span>Biografia</span></a>
         <a href="#servicos" onClick={navigateTo}><BriefcaseBusiness size={19} /><span>Serviços</span></a>
-        <a href="#portfolio" onClick={navigateTo}><Images size={19} /><span>Portfólio</span></a>
         <a href="#contato" onClick={navigateTo}><MessageCircle size={19} /><span>Contato</span></a>
       </nav>
 
@@ -766,7 +848,7 @@ function App() {
         aria-label="Chamar Sara pelo WhatsApp e conversar sobre seu projeto"
       >
         <span className="sara-chat-avatar-wrap">
-          <img className="sara-chat-avatar" src="/imagens/perfil2.jpg" alt="Sara Almeida" loading="lazy" />
+          <img className="sara-chat-avatar" src="/imagens/perfil2.jpeg" alt="Sara Almeida" loading="lazy" />
           <span className="sara-chat-online" aria-hidden="true" />
         </span>
         <span className="sara-chat-copy">
